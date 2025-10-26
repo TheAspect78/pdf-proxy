@@ -1,35 +1,36 @@
-// Netlify (Node) function - exports.handler
-const fetch = require("node-fetch");
+const fetch = require('node-fetch'); // PDF.co API isteği için
 
-exports.handler = async (event) => {
-  const API_KEY = process.env.PDFCO_API_KEY; // Güvenli: Netlify env değişkeninden okuyoruz
+const API_KEY = 'PDFCO_API_KEYİNİ_BURAYA_YAZ';
 
-  try {
-    // event.body zaten JSON string olabilir; PDF.co'ya aynısını gönderiyoruz
-    const response = await fetch("https://api.pdf.co/v1/pdf/convert/from/url", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-api-key": API_KEY
-      },
-      body: event.body
-    });
+exports.handler = async function(event, context) {
+    try {
+        const body = JSON.parse(event.body); // Tarayıcıdan gelen veri
+        const { url, format } = body;
 
-    const text = await response.text();
+        // PDF.co'ya istek gönder
+        const response = await fetch(`https://api.pdf.co/v1/pdf/convert/to/${format}`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'x-api-key': API_KEY
+            },
+            body: JSON.stringify({ url, async: false })
+        });
 
-    return {
-      statusCode: response.status,
-      headers: {
-        "Access-Control-Allow-Origin": "*",
-        "Access-Control-Allow-Methods": "POST, OPTIONS",
-        "Content-Type": "application/json"
-      },
-      body: text
-    };
-  } catch (err) {
-    return {
-      statusCode: 500,
-      body: JSON.stringify({ error: err.message })
-    };
-  }
+        const data = await response.json();
+
+        // CORS header ekle
+        return {
+            statusCode: 200,
+            headers: { "Access-Control-Allow-Origin": "*" },
+            body: JSON.stringify(data)
+        };
+
+    } catch (err) {
+        return {
+            statusCode: 500,
+            headers: { "Access-Control-Allow-Origin": "*" },
+            body: JSON.stringify({ error: err.message })
+        };
+    }
 };
